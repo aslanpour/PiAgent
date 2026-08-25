@@ -1764,13 +1764,13 @@ def pioss(func_name, file_name):
                     #get image
                     file = request.files['image_file']
                 except:
-                    logger.error('pioss: ' + func_name + ': ' + file_Name + ': unable to get')
+                    logger.error('pioss: ' + func_name + ': ' + file_name + ': unable to get')
                 try:
                     #download
                     file.save(file_storage_folder + file_name)
                     if debug: logger.info('Pioss: write done - func:' + func_name + ' - ' + file_name)
                 except:
-                    logger.error('pioss: ' + func_name + ': ' + file_Name + ': unable to download')
+                    logger.error('pioss: ' + func_name + ': ' + file_name + ': unable to download')
                 
                 #notification: trigger the object detection function
                 #curl -X POST -H "X-Callback-Url: http://10.0.0.91:5000/actuator" -H "Image-API:http://10.0.0.91:5000/pioss/api/read/pic_41.jpg" http://10.0.0.91:31112/async-function/yolo3
@@ -1787,9 +1787,10 @@ def pioss(func_name, file_name):
                 try:
                     response=requests.post(url, headers=header, timeout=sensor_admission_timeout)
                 except:
-                    logger.error('pioss: ' + func_name + ': ' + file_Name + ': sending failed')
+                    logger.error('pioss: ' + func_name + ': ' + file_name + ': sending failed')
+                    response = None
                 #no response is received
-                if response.status_code== 200 or response.status_code==202:
+                if response and (response.status_code== 200 or response.status_code==202):
                     if debug: logger.info('Pioss: Notification Sent: ' + url)
                 else:
                     logger.error('Pioss: Failed')
@@ -1801,8 +1802,12 @@ def pioss(func_name, file_name):
     #read operation
     elif request.method == 'GET':
         if debug: logger.info('Pioss Read')
-        #get file
-        img = open(file_storage_folder + file_name, 'rb').read()
+        filepath = file_storage_folder + file_name
+        if not os.path.exists(filepath):
+            logger.error('Pioss: file not found: ' + filepath)
+            return "File not found", 404
+        with open(filepath, 'rb') as f:
+            img = f.read()
         #preapare response (either make_response or send_file)
         response = make_response(img)
         response.headers.set('Content-Type', 'image/jpeg')
