@@ -751,14 +751,13 @@ def scheduler_planner_random(workers, new_functions, debug):
         
         #place on a random node that has capacity
         #how about functions belong to a dead node??? they are still scheduled
-        random_places = []
-        while random_places == []:
-            random_index = random.randint(0, len(workers)-1) #0 to 5
-            #has enough capacity for all function replicas?
-            if workers[random_index][3] >= func_required_cpu_capacity:
-                #set place
-                for rep in range(func_max_replica):
-                    random_places.append(copy.deepcopy(workers[random_index]))
+        eligible_workers = [worker for worker in workers
+                            if worker[3] >= func_required_cpu_capacity]
+        if not eligible_workers:
+            raise ValueError('Cannot place ' + new_function[0][0] + '-' + new_function[0][1]
+                             + ': requires ' + str(func_required_cpu_capacity) + 'm CPU on one worker')
+        selected_worker = random.choice(eligible_workers)
+        random_places = [copy.deepcopy(selected_worker) for rep in range(func_max_replica)]
 
         new_hosts = random_places
                  
