@@ -21,6 +21,7 @@ import random
 import socket
 import os #file path
 import shutil #empty a folder
+import struct
 
 #setup file exists?
 dir_path=os.path.dirname(os.path.realpath(__file__))
@@ -2118,13 +2119,12 @@ def read_power_meter():
     # Send request to USB meter
     d = b""
     with lock:
-        while True:
-            sock.send((0xF0).to_bytes(1, byteorder="big"))
-            d += sock.recv(130)
-            if len(d) != 130:
-                continue
-            else:
-                break
+        sock.sendall(b'\xf0')
+        while len(d) < 130:
+            chunk = sock.recv(130 - len(d))
+            if not chunk:
+                raise ConnectionError('USB power meter disconnected before a complete response')
+            d += chunk
     
     #read data
     data = {}

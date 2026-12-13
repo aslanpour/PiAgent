@@ -1,6 +1,7 @@
 from bluetooth import *
 import time
 import socket
+import struct
 
 sock = None
 connected=False
@@ -30,14 +31,13 @@ def read_power_meter():
     while True:
         output = []
         # Send request to USB meter
+        sock.sendall(b'\xf0')
         d = b""
-        while True:
-            sock.send((0xF0).to_bytes(1, byteorder="big"))
-            d += sock.recv(130)
-            if len(d) != 130:
-                continue
-            else:
-                break
+        while len(d) < 130:
+            chunk = sock.recv(130 - len(d))
+            if not chunk:
+                raise ConnectionError('USB power meter disconnected before a complete response')
+            d += chunk
     
         #read data
         data = {}
