@@ -4,7 +4,13 @@ from openpyxl import load_workbook
 from openpyxl.utils import FORMULAE
 from openpyxl.styles import Font, Color, PatternFill
 
+_workbook_lock = threading.RLock()
+
 def write_avg(rows_count, excel_file_path):
+    with _workbook_lock:
+        return _write_avg(rows_count, excel_file_path)
+
+def _write_avg(rows_count, excel_file_path):
     
     try:
         #get workbook
@@ -55,8 +61,7 @@ def write_avg(rows_count, excel_file_path):
     return new_row
 
 def write_scheduler(metrics, excel_file_path):
-    lock = threading.Lock()
-    with lock:
+    with _workbook_lock:
         try:
             wb = load_workbook(filename = excel_file_path)
             sheet = wb['scheduler']
@@ -126,8 +131,7 @@ def write(metrics, excel_file_path):
         except Exception as e:
             print('write_scheduler:' + str(e))
         
-    lock = threading.Lock()
-    with lock:
+    with _workbook_lock:
         try:
             wb = load_workbook(filename = excel_file_path)
             sheet = wb['nodes']
